@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Telegram Tool - Extract users and send messages">
+    <title>Telegram Tool WebApp</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        #root {
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef } = React;
+
+        // Lucide React Icons (inline SVG components)
+        const Download = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        );
+
+        const Upload = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        );
+
+        const Send = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        );
+
+        const Users = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        );
+
+        const MessageSquare = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        );
+
+        const AlertCircle = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        );
+
+        const CheckCircle = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        );
+
+        const Loader = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>
+        );
+
+        const Key = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        );
+
+        const Phone = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        );
+
+        const Hash = ({ className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+        );
+
+        const TelegramTool = () => {
+          const [activeTab, setActiveTab] = useState('connect');
+          const [credentials, setCredentials] = useState({
+            apiId: '',
+            apiHash: '',
+            phoneNumber: '',
+            phoneCodeHash: '',
+            phoneCode: '',
+            password: ''
+          });
+          const [rememberMe, setRememberMe] = useState(false);
+          const [session, setSession] = useState(null);
+          const [isConnected, setIsConnected] = useState(false);
+          const [needsCode, setNeedsCode] = useState(false);
+          const [needsPassword, setNeedsPassword] = useState(false);
+          const [extractedUsers, setExtractedUsers] = useState([]);
+          const [targetGroup, setTargetGroup] = useState('');
+          const [message, setMessage] = useState('');
+          const [isLoading, setIsLoading] = useState(false);
+          const [status, setStatus] = useState('');
+          const [csvUsers, setCsvUsers] = useState([]);
+          const [progress, setProgress] = useState({ current: 0, total: 0 });
+          const fileInputRef = useRef(null);
+          
+          // New state for enhanced features
+          const [availableGroups, setAvailableGroups] = useState([]);
+          const [selectedGroups, setSelectedGroups] = useState([]);
+          const [extractOptions, setExtractOptions] = useState({
+            includeUsername: true,
+            includeName: true,
+            includePhone: true,
+            includeBio: true
+          });
+          const [removeDuplicates, setRemoveDuplicates] = useState(true);
+          const [groupMethod, setGroupMethod] = useState('username'); // 'username', 'link', 'available'
+          const [batchResults, setBatchResults] = useState([]);
+          
+          // Message preview and progress tracking
+          const [messagePreview, setMessagePreview] = useState('');
+          const [showPreview, setShowPreview] = useState(false);
+          const [progressDetails, setProgressDetails] = useState({
+            sent: 0,
+            total: 0,
+            remaining: 0,
+            estimatedTime: 0,
+            currentUser: '',
+            errors: 0
+          });
+          
+          // Send range options
+          const [sendRange, setSendRange] = useState('all'); // 'all', 'custom', 'range'
+          const [customNumber, setCustomNumber] = useState('');
+          const [rangeStart, setRangeStart] = useState('');
+          const [rangeEnd, setRangeEnd] = useState('');
+          
+          // CSV upload options
+          const [filterBlankUsernames, setFilterBlankUsernames] = useState(true);
+
+          const API_BASE_URL = window.location.origin;
+
+          // Load saved credentials on component mount
+          React.useEffect(() => {
+            const savedCredentials = localStorage.getItem('telegramCredentials');
+            const savedRememberMe = localStorage.getItem('telegramRememberMe') === 'true';
+            
+            if (savedCredentials && savedRememberMe) {
+              try {
+                const parsed = JSON.parse(savedCredentials);
+                setCredentials(prev => ({
+                  ...prev,
+                  apiId: parsed.apiId || '',
+                  apiHash: parsed.apiHash || '',
+                  phoneNumber: parsed.phoneNumber || ''
+                }));
+                setRememberMe(savedRememberMe);
+              } catch (error) {
+                console.warn('Failed to load saved credentials:', error);
+              }
+            }
+          }, []);
+
+          // Save credentials when remember me is enabled
+          const saveCredentials = (creds) => {
+            if (rememberMe) {
+              const toSave = {
+                apiId: creds.apiId,
+                apiHash: creds.apiHash,
+                phoneNumber: creds.phoneNumber
+              };
+              localStorage.setItem('telegramCredentials', JSON.stringify(toSave));
+              localStorage.setItem('telegramRememberMe', 'true');
+            } else {
+              localStorage.removeItem('telegramCredentials');
+              localStorage.removeItem('telegramRememberMe');
+            }
+          };
+
+          // Clear saved credentials
+          const clearSavedCredentials = () => {
+            localStorage.removeItem('telegramCredentials');
+            localStorage.removeItem('telegramRememberMe');
+            setRememberMe(false);
+          };
+
+          const handleConnect = async () => {
+            if (!credentials.apiId || !credentials.apiHash || !credentials.phoneNumber) {
+              setStatus('Please fill in API ID, API Hash, and Phone Number');
+              return;
+            }
+
+            setIsLoading(true);
+            setStatus('Creating Telegram client...');
+
+            try {
+              const response = await fetch(`${API_BASE_URL}/api/telegram/create-client`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  apiId: parseInt(credentials.apiId),
+                  apiHash: credentials.apiHash
+                })
+              });
+              
+              const data = await response.json();
+              if (data.success) {
+                setSession(data.sessionId);
+                setStatus('Sending verification code...');
+                
+                // Save credentials if remember me is enabled
+                saveCredentials(credentials);
+                
+                const codeResponse = await fetch(`${API_BASE_URL}/api/telegram/send-code`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    sessionId: data.sessionId,
+                    phoneNumber: credentials.phoneNumber
+                  })
+                });
+                
+                const codeData = await codeResponse.json();
+                if (codeData.success) {
+                  setCredentials(prev => ({ ...prev, phoneCodeHash: codeData.phoneCodeHash }));
+                  setNeedsCode(true);
+                  setStatus('Verification code sent! Please check your Telegram app.');
+                } else {
+                  throw new Error(codeData.error);
+                }
+              } else {
+                throw new Error(data.error);
+              }
+            } catch (error) {
+              setStatus(`Error: ${error.message}`);
+            }
+
+            setIsLoading(false);
+          };
+
+          const handleVerifyCode = async () => {
+            if (!credentials.phoneCode) {
+              setStatus('Please enter the verification code');
+              return;
+            }
+
+            setIsLoading(true);
+            setStatus('Verifying code...');
+
+            try {
+              const response = await fetch(`${API_BASE_URL}/api/telegram/sign-in`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  sessionId: session,
+                  phoneNumber: credentials.phoneNumber,
+                  phoneCode: credentials.phoneCode,
+                  phoneCodeHash: credentials.phoneCodeHash
+                })
+              });
+              
+              const data = await response.json();
+              if (data.success) {
+                setIsConnected(true);
+                setNeedsCode(false);
+                setStatus('Successfully connected to Telegram!');
+                setActiveTab('extract');
+              } else if (data.needsPassword) {
+                setNeedsPassword(true);
+                setStatus('Two-factor authentication required. Please enter your password.');
+              } else {
+                throw new Error(data.error);
+              }
+            } catch (error) {
+              setStatus(`Error: ${error.message}`);
+            }
+
+            setIsLoading(false);
+          };
+
+          const handlePasswordVerify = async () => {
+            if (!credentials.password) {
+              setStatus('Please enter your password');
+              return;
+            }
+
+            setIsLoading(true);
+            setStatus('Verifying password...');
+
+            try {
+              const response = await fetch(`${API_BASE_URL}/api/telegram/sign-in`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  sessionId: session,
+                  phoneNumber: credentials.phoneNumber,
+                  phoneCode: credentials.phoneCode,
+                  phoneCodeHash: credentials.phoneCodeHash,
+                  password: credentials.password
+                })
+              });
+              
+              const data = await response.json();
+              if (data.success) {
+                setIsConnected(true);
+                setNeedsPassword(false);
+                setStatus('Successfully connected to Telegram!');
+                setActiveTab('extract');
+              } else {
+                throw new Error(data.error);
+              }
+            } catch (error) {
+              setStatus(`Error: ${error.message}`);
+            }
+
+            setIsLoading(false);
+          };
+
+          const loadAvailableGroups = async () => {
+            if (!session) {
+              setStatus('Please connect to Telegram first');
+              return;
+            }
+
+            setIsLoading(true);
+            setStatus('Loading available groups...');
+
+            try {
+              const response = await fetch(`${API_BASE_URL}/api/telegram/groups/${session}`);
+              const data = await response.json();
+              
+              if (data.success) {
+                setAvailableGroups(data.groups);
+                setStatus(`Found ${data.groups.length} groups/channels`);
+              } else {
+                throw new Error(data.error);
+              }
+            } catch (error) {
+              setStatus(`Error loading groups: ${error.message}`);
+            }
+
+            setIsLoading(false);
+          };
+
+          const handleExtractUsers = async () => {
+            if (!session) {
+              setStatus('Please connect to Telegram first');
+              return;
+            }
+
+            if (groupMethod === 'username' && !targetGroup.trim()) {
+              setStatus('Please enter a group/channel name');
+              return;
+            }
+
+            if (groupMethod === 'available' && selectedGroups.length === 0) {
+              setStatus('Please select at least one group');
+              return;
+            }
+
+            setIsLoading(true);
+            
+            if (groupMethod === 'available' && selectedGroups.length > 1) {
+              // Batch extraction
+              setStatus(`Extracting users from ${selectedGroups.length} groups...`);
+              
+              try {
+                const response = await fetch(`${API_BASE_URL}/api/telegram/batch-extract-users`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    sessionId: session,
+                    groups: selectedGroups,
+                    extractOptions,
+                    removeDuplicates
+                  })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                  setExtractedUsers(data.users);
+                  setBatchResults(data.groupResults);
+                  setStatus(`Successfully extracted ${data.users.length} users from ${selectedGroups.length} groups`);
+                } else {
+                  throw new Error(data.error);
+                }
+              } catch (error) {
+                setStatus(`Error in batch extraction: ${error.message}`);
+              }
+            } else {
+              // Single group extraction
+              const groupName = groupMethod === 'available' ? selectedGroups[0].name : targetGroup;
+              setStatus(`Extracting users from ${groupName}...`);
+
+              try {
+                const response = await fetch(`${API_BASE_URL}/api/telegram/extract-users`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    sessionId: session,
+                    groupName: groupMethod === 'available' ? null : targetGroup,
+                    groupId: groupMethod === 'available' ? selectedGroups[0].id : null,
+                    extractOptions,
+                    removeDuplicates
+                  })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                  setExtractedUsers(data.users);
+                  setStatus(`Successfully extracted ${data.users.length} users from ${groupName}`);
+                } else {
+                  throw new Error(data.error);
+                }
+              } catch (error) {
+                setStatus(`Error extracting users: ${error.message}`);
+              }
+            }
+
+            setIsLoading(false);
+          };
+
+          const downloadCSV = () => {
+            if (extractedUsers.length === 0) {
+              setStatus('No users to export');
+              return;
+            }
+
+            // Build headers based on extraction options
+            const headers = ['User ID'];
+            if (extractOptions.includeUsername) headers.push('Username');
+            if (extractOptions.includeName) {
+              headers.push('First Name', 'Last Name');
+            }
+            if (extractOptions.includePhone) headers.push('Phone');
+            if (extractOptions.includeBio) headers.push('Bio');
+            if (selectedGroups.length > 1) headers.push('Source Group');
+
+            const csvContent = [
+              headers.join(','),
+              ...extractedUsers.map(user => {
+                const row = [user.id || ''];
+                if (extractOptions.includeUsername) row.push(user.username || '');
+                if (extractOptions.includeName) {
+                  row.push(user.firstName || '', user.lastName || '');
+                }
+                if (extractOptions.includePhone) row.push(user.phone || '');
+                if (extractOptions.includeBio) row.push(user.bio || '');
+                if (selectedGroups.length > 1) row.push(user.sourceGroup || '');
+                return row.map(field => `"${field}"`).join(',');
+              })
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            const filename = selectedGroups.length > 1 
+              ? `telegram_users_batch_${new Date().toISOString().split('T')[0]}.csv`
+              : `telegram_users_${targetGroup || selectedGroups[0]?.name || 'group'}_${new Date().toISOString().split('T')[0]}.csv`;
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            setStatus('CSV file downloaded successfully!');
+          };
+
+          const handleFileUpload = (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.name.endsWith('.csv')) {
+              setStatus('Please upload a CSV file');
+              return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              try {
+                const text = e.target.result;
+                const lines = text.split('\n').filter(line => line.trim());
+                
+                if (lines.length < 2) {
+                  setStatus('CSV file must contain at least a header and one data row');
+                  return;
+                }
+
+                const headers = lines[0].toLowerCase().split(',').map(h => h.replace(/"/g, '').trim());
+                const usernameIndex = headers.findIndex(h => h.includes('username'));
+                const userIdIndex = headers.findIndex(h => h.includes('id') || h.includes('user'));
+                
+                if (usernameIndex === -1 && userIdIndex === -1) {
+                  setStatus('CSV must contain at least a username or user ID column');
+                  return;
+                }
+
+                const users = lines.slice(1).map((line, index) => {
+                  const values = line.split(',').map(v => v.replace(/"/g, '').trim());
+                  return {
+                    username: usernameIndex !== -1 ? values[usernameIndex] : '',
+                    id: userIdIndex !== -1 ? values[userIdIndex] : '',
+                    firstName: values[headers.findIndex(h => h.includes('first'))] || '',
+                    lastName: values[headers.findIndex(h => h.includes('last'))] || ''
+                  };
+                }).filter(user => {
+                  // Basic filter: must have username or id
+                  if (!user.username && !user.id) return false;
+                  
+                  // Additional filter: if filtering blank usernames is enabled, skip users with blank usernames
+                  if (filterBlankUsernames && (!user.username || user.username.trim() === '')) {
+                    return false;
+                  }
+                  
+                  return true;
+                });
+
+                const totalRows = lines.length - 1; // Exclude header
+                const filteredCount = totalRows - users.length;
+                
+                setCsvUsers(users);
+                
+                if (filteredCount > 0) {
+                  setStatus(`Successfully loaded ${users.length} users from CSV (${filteredCount} entries filtered out)`);
+                } else {
+                  setStatus(`Successfully loaded ${users.length} users from CSV`);
+                }
+              } catch (error) {
+                setStatus(`Error parsing CSV: ${error.message}`);
+              }
+            };
+
+            reader.readAsText(file);
+          };
+
+          const getTargetUsers = () => {
+            const allUsers = csvUsers.length > 0 ? csvUsers : extractedUsers;
+            
+            if (sendRange === 'all') {
+              return allUsers;
+            } else if (sendRange === 'custom') {
+              const count = parseInt(customNumber);
+              if (isNaN(count) || count <= 0) return [];
+              return allUsers.slice(0, count);
+            } else if (sendRange === 'range') {
+              const start = parseInt(rangeStart);
+              const end = parseInt(rangeEnd);
+              if (isNaN(start) || isNaN(end) || start <= 0 || end <= 0 || start > end) return [];
+              return allUsers.slice(start - 1, end); // Convert to 0-based index
+            }
+            return allUsers;
+          };
+
+          const getRangeInfo = () => {
+            const allUsers = csvUsers.length > 0 ? csvUsers : extractedUsers;
+            const targetUsers = getTargetUsers();
+            
+            if (targetUsers.length === 0) return null;
+            
+            const firstUser = targetUsers[0];
+            const lastUser = targetUsers[targetUsers.length - 1];
+            
+            return {
+              count: targetUsers.length,
+              first: firstUser.username ? `@${firstUser.username}` : `ID: ${firstUser.id}`,
+              last: lastUser.username ? `@${lastUser.username}` : `ID: ${lastUser.id}`,
+              total: allUsers.length
+            };
+          };
+
+          const insertVariable = (variable) => {
+            const textarea = document.querySelector('textarea[placeholder*="Enter your outreach message"]');
+            if (textarea) {
+              const start = textarea.selectionStart;
+              const end = textarea.selectionEnd;
+              const text = textarea.value;
+              const before = text.substring(0, start);
+              const after = text.substring(end, text.length);
+              const newText = before + variable + after;
+              
+              setMessage(newText);
+              
+              // Set cursor position after the inserted variable
+              setTimeout(() => {
+                textarea.focus();
+                textarea.setSelectionRange(start + variable.length, start + variable.length);
+              }, 0);
+            }
+          };
+
+          const generateMessagePreview = () => {
+            if (!message.trim()) {
+              setMessagePreview('Please enter a message template first');
+              setShowPreview(true);
+              return;
+            }
+
+            const targetUsers = getTargetUsers();
+            if (targetUsers.length === 0) {
+              setMessagePreview('No users available for preview. Extract users or upload a CSV first.');
+              setShowPreview(true);
+              return;
+            }
+
+            // Use the first user as a sample
+            const sampleUser = targetUsers[0];
+            let preview = message;
+
+            // Replace variables with sample data
+            preview = preview.replace(/\{firstName\}/g, sampleUser.firstName || 'John');
+            preview = preview.replace(/\{lastName\}/g, sampleUser.lastName || 'Doe');
+            preview = preview.replace(/\{username\}/g, sampleUser.username ? '@' + sampleUser.username : '@johndoe');
+            preview = preview.replace(/\{id\}/g, sampleUser.id || '123456789');
+            preview = preview.replace(/\{phone\}/g, sampleUser.phone || '+1234567890');
+            preview = preview.replace(/\{bio\}/g, sampleUser.bio || 'Sample bio text');
+            preview = preview.replace(/\{sourceGroup\}/g, sampleUser.sourceGroup || 'Sample Group');
+            preview = preview.replace(/\{fullName\}/g, `${sampleUser.firstName || 'John'} ${sampleUser.lastName || 'Doe'}`.trim());
+
+            setMessagePreview(preview);
+            setShowPreview(true);
+          };
+
+          const handleSendMessages = async () => {
+            if (!message.trim()) {
+              setStatus('Please enter a message to send');
+              return;
+            }
+
+            const targetUsers = getTargetUsers();
+            if (targetUsers.length === 0) {
+              if (sendRange === 'custom' && (!customNumber || parseInt(customNumber) <= 0)) {
+                setStatus('Please enter a valid number of users to send to');
+                return;
+              }
+              if (sendRange === 'range' && (!rangeStart || !rangeEnd || parseInt(rangeStart) <= 0 || parseInt(rangeEnd) <= 0 || parseInt(rangeStart) > parseInt(rangeEnd))) {
+                setStatus('Please enter a valid range (e.g., 1 to 100)');
+                return;
+              }
+              setStatus('No users to send messages to. Extract users or upload a CSV first.');
+              return;
+            }
+
+            if (!session) {
+              setStatus('Please connect to Telegram first');
+              return;
+            }
+
+            setIsLoading(true);
+            setProgress({ current: 0, total: targetUsers.length });
+            setProgressDetails({
+              sent: 0,
+              total: targetUsers.length,
+              remaining: targetUsers.length,
+              estimatedTime: 0,
+              currentUser: '',
+              errors: 0
+            });
+
+            const startTime = Date.now();
+            let errorCount = 0;
+
+            try {
+              for (let i = 0; i < targetUsers.length; i++) {
+                const user = targetUsers[i];
+                const currentTime = Date.now();
+                const elapsed = (currentTime - startTime) / 1000; // seconds
+                const remaining = targetUsers.length - i;
+                const avgTimePerMessage = elapsed / Math.max(i, 1);
+                const estimatedTime = remaining * avgTimePerMessage;
+
+                setStatus(`Sending message ${i + 1}/${targetUsers.length} to ${user.username ? '@' + user.username : 'User ID: ' + user.id}`);
+                setProgress({ current: i + 1, total: targetUsers.length });
+                setProgressDetails({
+                  sent: i,
+                  total: targetUsers.length,
+                  remaining: remaining,
+                  estimatedTime: Math.round(estimatedTime),
+                  currentUser: user.username ? '@' + user.username : 'User ID: ' + user.id,
+                  errors: errorCount
+                });
+
+                try {
+                  // Process message template for this user
+                  let processedMessage = message;
+                  processedMessage = processedMessage.replace(/\{firstName\}/g, user.firstName || '');
+                  processedMessage = processedMessage.replace(/\{lastName\}/g, user.lastName || '');
+                  processedMessage = processedMessage.replace(/\{username\}/g, user.username ? '@' + user.username : '');
+                  processedMessage = processedMessage.replace(/\{id\}/g, user.id || '');
+                  processedMessage = processedMessage.replace(/\{phone\}/g, user.phone || '');
+                  processedMessage = processedMessage.replace(/\{bio\}/g, user.bio || '');
+                  processedMessage = processedMessage.replace(/\{sourceGroup\}/g, user.sourceGroup || '');
+                  processedMessage = processedMessage.replace(/\{fullName\}/g, `${user.firstName || ''} ${user.lastName || ''}`.trim());
+
+                  const response = await fetch(`${API_BASE_URL}/api/telegram/send-message`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      sessionId: session,
+                      userId: user.id,
+                      username: user.username,
+                      message: processedMessage
+                    })
+                  });
+
+                  const result = await response.json();
+                  if (!result.success) {
+                    errorCount++;
+                    console.warn(`Failed to send message to ${user.username || user.id}: ${result.error}`);
+                  }
+
+                  // Random delay between 1-2 seconds
+                  const delay = 1000 + Math.random() * 1000;
+                  await new Promise(resolve => setTimeout(resolve, delay));
+                } catch (error) {
+                  errorCount++;
+                  console.warn(`Error sending message to ${user.username || user.id}:`, error);
+                }
+              }
+
+              setStatus(`Successfully completed outreach to ${targetUsers.length} users! (${errorCount} errors)`);
+              setProgressDetails(prev => ({ ...prev, sent: targetUsers.length, remaining: 0, errors: errorCount }));
+            } catch (error) {
+              setStatus(`Error during outreach: ${error.message}`);
+            }
+
+            setIsLoading(false);
+            setProgress({ current: 0, total: 0 });
+          };
+
+          const StatusBar = () => (
+            <div className={`p-4 rounded-lg mb-6 ${
+              status.includes('Successfully') ? 'bg-green-50 text-green-800 border border-green-200' :
+              status.includes('Error') ? 'bg-red-50 text-red-800 border border-red-200' :
+              'bg-blue-50 text-blue-800 border border-blue-200'
+            }`}>
+              <div className="flex items-center gap-3 mb-2">
+                {isLoading ? <Loader className="w-5 h-5 animate-spin flex-shrink-0" /> : 
+                 status.includes('Successfully') ? <CheckCircle className="w-5 h-5 flex-shrink-0" /> : 
+                 <AlertCircle className="w-5 h-5 flex-shrink-0" />}
+                <span className="flex-1">{status || 'Ready to connect to Telegram'}</span>
+                {progress.total > 0 && (
+                  <div className="flex items-center gap-2">
+                    <div className="w-32 bg-gray-200 rounded-full h-2">
+                      <div
+                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${(progress.current / progress.total) * 100}%` }}
+                      />
+                    </div>
+                    <span className="text-sm font-mono">{progress.current}/{progress.total}</span>
+                  </div>
+                )}
+              </div>
+              
+              {/* Enhanced Progress Details */}
+              {progressDetails.total > 0 && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div className="bg-white/50 p-2 rounded">
+                    <div className="font-medium text-green-600">Sent: {progressDetails.sent}</div>
+                  </div>
+                  <div className="bg-white/50 p-2 rounded">
+                    <div className="font-medium text-blue-600">Remaining: {progressDetails.remaining}</div>
+                  </div>
+                  <div className="bg-white/50 p-2 rounded">
+                    <div className="font-medium text-orange-600">
+                      Est. Time: {progressDetails.estimatedTime > 60 
+                        ? `${Math.floor(progressDetails.estimatedTime / 60)}m ${progressDetails.estimatedTime % 60}s`
+                        : `${progressDetails.estimatedTime}s`
+                      }
+                    </div>
+                  </div>
+                  <div className="bg-white/50 p-2 rounded">
+                    <div className="font-medium text-red-600">Errors: {progressDetails.errors}</div>
+                  </div>
+                </div>
+              )}
+              
+              {progressDetails.currentUser && (
+                <div className="mt-2 text-sm text-gray-600">
+                  Currently sending to: <span className="font-medium">{progressDetails.currentUser}</span>
+                </div>
+              )}
+            </div>
+          );
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+              <div className="max-w-6xl mx-auto">
+                <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+                  <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white">
+                    <h1 className="text-3xl font-bold mb-2">Telegram Tool - Full Version</h1>
+                    <p className="text-blue-100">Extract users from groups/channels and send outreach messages</p>
+                  </div>
+
+                  <div className="p-6">
+                    <StatusBar />
+
+                    <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg mb-6">
+                      <button
+                        onClick={() => setActiveTab('connect')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all ${
+                          activeTab === 'connect' 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-gray-600 hover:text-gray-800'
+                        }`}
+                      >
+                        <Key className="w-4 h-4" />
+                        Connect
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('extract')}
+                        disabled={!isConnected}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all ${
+                          activeTab === 'extract' 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-gray-600 hover:text-gray-800 disabled:opacity-50'
+                        }`}
+                      >
+                        <Users className="w-4 h-4" />
+                        Extract Users
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('outreach')}
+                        disabled={!isConnected}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all ${
+                          activeTab === 'outreach' 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-gray-600 hover:text-gray-800 disabled:opacity-50'
+                        }`}
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                        Send Messages
+                      </button>
+                    </div>
+
+                    {activeTab === 'connect' && (
+                      <div className="max-w-md mx-auto space-y-6">
+                        <div className="text-center mb-8">
+                          <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${
+                            isConnected ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'
+                          }`}>
+                            <Phone className="w-8 h-8" />
+                          </div>
+                          <h2 className="text-xl font-semibold">
+                            {isConnected ? 'Connected to Telegram' : 'Connect to Telegram'}
+                          </h2>
+                        </div>
+
+                        {!isConnected && (
+                          <div className="space-y-4">
+                            {rememberMe && (credentials.apiId || credentials.apiHash || credentials.phoneNumber) && (
+                              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                                <div className="flex items-center gap-2 text-blue-800 text-sm">
+                                  <CheckCircle className="w-4 h-4" />
+                                  <span>Credentials loaded from saved data</span>
+                                </div>
+                              </div>
+                            )}
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1">API ID</label>
+                              <input
+                                type="text"
+                                value={credentials.apiId}
+                                onChange={(e) => setCredentials(prev => ({ ...prev, apiId: e.target.value }))}
+                                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                placeholder="Enter your API ID"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1">API Hash</label>
+                              <input
+                                type="text"
+                                value={credentials.apiHash}
+                                onChange={(e) => setCredentials(prev => ({ ...prev, apiHash: e.target.value }))}
+                                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                placeholder="Enter your API Hash"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                              <input
+                                type="text"
+                                value={credentials.phoneNumber}
+                                onChange={(e) => setCredentials(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                placeholder="+1234567890"
+                              />
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                              <label className="flex items-center space-x-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={rememberMe}
+                                  onChange={(e) => setRememberMe(e.target.checked)}
+                                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                />
+                                <span className="text-sm text-gray-700">Remember me</span>
+                              </label>
+                              
+                              {rememberMe && (
+                                <button
+                                  onClick={clearSavedCredentials}
+                                  className="text-xs text-red-600 hover:text-red-700 underline"
+                                >
+                                  Clear saved data
+                                </button>
+                              )}
+                            </div>
+
+                            {!needsCode && !needsPassword && (
+                              <button
+                                onClick={handleConnect}
+                                disabled={isLoading}
+                                className="w-full bg-blue-600 text-white p-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                              >
+                                {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
+                                Send Verification Code
+                              </button>
+                            )}
+
+                            {needsCode && (
+                              <div className="space-y-4">
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">Verification Code</label>
+                                  <input
+                                    type="text"
+                                    value={credentials.phoneCode}
+                                    onChange={(e) => setCredentials(prev => ({ ...prev, phoneCode: e.target.value }))}
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                    placeholder="Enter code from Telegram"
+                                  />
+                                </div>
+                                <button
+                                  onClick={handleVerifyCode}
+                                  disabled={isLoading}
+                                  className="w-full bg-green-600 text-white p-3 rounded-lg font-medium hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                                >
+                                  {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
+                                  Verify Code
+                                </button>
+                              </div>
+                            )}
+
+                            {needsPassword && (
+                              <div className="space-y-4">
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">2FA Password</label>
+                                  <input
+                                    type="password"
+                                    value={credentials.password}
+                                    onChange={(e) => setCredentials(prev => ({ ...prev, password: e.target.value }))}
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                    placeholder="Enter your 2FA password"
+                                  />
+                                </div>
+                                <button
+                                  onClick={handlePasswordVerify}
+                                  disabled={isLoading}
+                                  className="w-full bg-green-600 text-white p-3 rounded-lg font-medium hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                                >
+                                  {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
+                                  Verify Password
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {isConnected && (
+                          <div className="text-center space-y-4">
+                            <div className="bg-green-50 p-4 rounded-lg">
+                              <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
+                              <p className="text-green-800 font-medium">Successfully connected!</p>
+                              <p className="text-green-600 text-sm mt-1">You can now extract users and send messages</p>
+                            </div>
+                            <button
+                              onClick={() => setActiveTab('extract')}
+                              className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700"
+                            >
+                              Start Extracting Users
+                            </button>
+                          </div>
+                        )}
+
+                        <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
+                          <p className="font-medium mb-1">How to get API credentials:</p>
+                          <p>1. Go to https://my.telegram.org</p>
+                          <p>2. Log in with your phone number</p>
+                          <p>3. Go to "API development tools"</p>
+                          <p>4. Create a new application</p>
+                          <p>5. Copy the API ID and API Hash</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === 'extract' && (
+                      <div className="space-y-6">
+                        {/* Group Selection Method */}
+                        <div className="bg-white rounded-lg p-6 border border-gray-200">
+                          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <Users className="w-5 h-5" />
+                            Group Selection Method
+                          </h3>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <button
+                              onClick={() => setGroupMethod('username')}
+                              className={`p-4 rounded-lg border-2 transition-all ${
+                                groupMethod === 'username' 
+                                  ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                                  : 'border-gray-200 hover:border-gray-300'
+                              }`}
+                            >
+                              <div className="text-center">
+                                <Hash className="w-8 h-8 mx-auto mb-2" />
+                                <div className="font-medium">Username/Link</div>
+                                <div className="text-sm text-gray-600">@groupname or t.me/link</div>
+                              </div>
+                            </button>
+                            
+                            <button
+                              onClick={() => setGroupMethod('link')}
+                              className={`p-4 rounded-lg border-2 transition-all ${
+                                groupMethod === 'link' 
+                                  ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                                  : 'border-gray-200 hover:border-gray-300'
+                              }`}
+                            >
+                              <div className="text-center">
+                                <Hash className="w-8 h-8 mx-auto mb-2" />
+                                <div className="font-medium">Group Link</div>
+                                <div className="text-sm text-gray-600">Paste invite link</div>
+                              </div>
+                            </button>
+                            
+                            <button
+                              onClick={() => {
+                                setGroupMethod('available');
+                                if (availableGroups.length === 0) {
+                                  loadAvailableGroups();
+                                }
+                              }}
+                              className={`p-4 rounded-lg border-2 transition-all ${
+                                groupMethod === 'available' 
+                                  ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                                  : 'border-gray-200 hover:border-gray-300'
+                              }`}
+                            >
+                              <div className="text-center">
+                                <Users className="w-8 h-8 mx-auto mb-2" />
+                                <div className="font-medium">Available Groups</div>
+                                <div className="text-sm text-gray-600">Load from account</div>
+                              </div>
+                            </button>
+                          </div>
+
+                          {/* Group Input based on method */}
+                          {groupMethod === 'username' && (
+                            <div className="space-y-4">
+                              <input
+                                type="text"
+                                placeholder="@groupname, t.me/groupname, or group invite link"
+                                value={targetGroup}
+                                onChange={(e) => setTargetGroup(e.target.value)}
+                                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+                          )}
+
+                          {groupMethod === 'link' && (
+                            <div className="space-y-4">
+                              <input
+                                type="text"
+                                placeholder="https://t.me/joinchat/... or https://t.me/+..."
+                                value={targetGroup}
+                                onChange={(e) => setTargetGroup(e.target.value)}
+                                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+                          )}
+
+                          {groupMethod === 'available' && (
+                            <div className="space-y-4">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={loadAvailableGroups}
+                                  disabled={isLoading}
+                                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
+                                >
+                                  {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
+                                  Load Groups
+                                </button>
+                                {availableGroups.length > 0 && (
+                                  <button
+                                    onClick={() => setSelectedGroups(availableGroups)}
+                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                                  >
+                                    Select All
+                                  </button>
+                                )}
+                              </div>
+                              
+                              {availableGroups.length > 0 && (
+                                <div className="bg-gray-50 rounded-lg p-4 max-h-64 overflow-y-auto">
+                                  <div className="text-sm text-gray-600 mb-2">
+                                    Select groups to extract from ({selectedGroups.length} selected):
+                                  </div>
+                                  <div className="space-y-2">
+                                    {availableGroups.map((group) => (
+                                      <label key={group.id} className="flex items-center space-x-3 p-2 hover:bg-white rounded cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={selectedGroups.some(g => g.id === group.id)}
+                                          onChange={(e) => {
+                                            if (e.target.checked) {
+                                              setSelectedGroups(prev => [...prev, group]);
+                                            } else {
+                                              setSelectedGroups(prev => prev.filter(g => g.id !== group.id));
+                                            }
+                                          }}
+                                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                        />
+                                        <div className="flex-1 min-w-0">
+                                          <div className="font-medium text-sm truncate">{group.title}</div>
+                                          <div className="text-xs text-gray-500">
+                                            {group.username ? `@${group.username}` : `ID: ${group.id}`} • 
+                                            {group.participantsCount} members • {group.type}
+                                          </div>
+                                        </div>
+                                      </label>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Extraction Options */}
+                        <div className="bg-white rounded-lg p-6 border border-gray-200">
+                          <h3 className="text-lg font-semibold mb-4">Extraction Options</h3>
+                          
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                            <label className="flex items-center space-x-2">
+                              <input
+                                type="checkbox"
+                                checked={extractOptions.includeUsername}
+                                onChange={(e) => setExtractOptions(prev => ({ ...prev, includeUsername: e.target.checked }))}
+                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                              />
+                              <span className="text-sm">Username</span>
+                            </label>
+                            
+                            <label className="flex items-center space-x-2">
+                              <input
+                                type="checkbox"
+                                checked={extractOptions.includeName}
+                                onChange={(e) => setExtractOptions(prev => ({ ...prev, includeName: e.target.checked }))}
+                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                              />
+                              <span className="text-sm">Name</span>
+                            </label>
+                            
+                            <label className="flex items-center space-x-2">
+                              <input
+                                type="checkbox"
+                                checked={extractOptions.includePhone}
+                                onChange={(e) => setExtractOptions(prev => ({ ...prev, includePhone: e.target.checked }))}
+                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                              />
+                              <span className="text-sm">Phone</span>
+                            </label>
+                            
+                            <label className="flex items-center space-x-2">
+                              <input
+                                type="checkbox"
+                                checked={extractOptions.includeBio}
+                                onChange={(e) => setExtractOptions(prev => ({ ...prev, includeBio: e.target.checked }))}
+                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                              />
+                              <span className="text-sm">Bio</span>
+                            </label>
+                          </div>
+                          
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={removeDuplicates}
+                              onChange={(e) => setRemoveDuplicates(e.target.checked)}
+                              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            />
+                            <span className="text-sm">Remove duplicates</span>
+                          </div>
+                        </div>
+
+                        {/* Extract Button */}
+                        <div className="text-center">
+                          <button
+                            onClick={handleExtractUsers}
+                            disabled={!isConnected || isLoading || 
+                              (groupMethod === 'username' && !targetGroup.trim()) ||
+                              (groupMethod === 'available' && selectedGroups.length === 0)}
+                            className="bg-green-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2 mx-auto"
+                          >
+                            {isLoading ? <Loader className="w-5 h-5 animate-spin" /> : <Users className="w-5 h-5" />}
+                            {groupMethod === 'available' && selectedGroups.length > 1 
+                              ? `Extract from ${selectedGroups.length} Groups`
+                              : 'Extract Users'
+                            }
+                          </button>
+                        </div>
+
+                        {/* Results */}
+                        <div className="grid md:grid-cols-2 gap-6">
+                          <div className="space-y-4">
+                            <h3 className="text-lg font-semibold">Extracted Users ({extractedUsers.length})</h3>
+                            <div className="bg-gray-50 rounded-lg p-4 h-64 overflow-y-auto">
+                              {extractedUsers.length > 0 ? (
+                                <div className="space-y-2">
+                                  {extractedUsers.slice(0, 50).map((user, index) => (
+                                    <div key={user.id || index} className="bg-white p-3 rounded border text-sm">
+                                      <div className="font-medium">
+                                        {user.username ? `@${user.username}` : 'No username'}
+                                      </div>
+                                      <div className="text-gray-600 text-xs">
+                                        {extractOptions.includeName && (user.firstName || user.lastName) && 
+                                          `${user.firstName} ${user.lastName}`.trim() + ' • '
+                                        }
+                                        ID: {user.id}
+                                        {extractOptions.includePhone && user.phone && ` • ${user.phone}`}
+                                        {user.sourceGroup && ` • From: ${user.sourceGroup}`}
+                                      </div>
+                                    </div>
+                                  ))}
+                                  {extractedUsers.length > 50 && (
+                                    <div className="text-center text-gray-500 py-2">
+                                      ... and {extractedUsers.length - 50} more users
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-gray-500 text-center py-16">
+                                  <Users className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                                  No users extracted yet
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              onClick={downloadCSV}
+                              disabled={extractedUsers.length === 0}
+                              className="w-full bg-blue-600 text-white p-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                            >
+                              <Download className="w-4 h-4" />
+                              Download CSV ({extractedUsers.length} users)
+                            </button>
+                          </div>
+
+                          {/* Batch Results */}
+                          {batchResults.length > 0 && (
+                            <div className="space-y-4">
+                              <h3 className="text-lg font-semibold">Batch Results</h3>
+                              <div className="bg-gray-50 rounded-lg p-4 h-64 overflow-y-auto">
+                                <div className="space-y-2">
+                                  {batchResults.map((result, index) => (
+                                    <div key={index} className={`p-3 rounded border text-sm ${
+                                      result.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
+                                    }`}>
+                                      <div className="font-medium flex items-center gap-2">
+                                        {result.success ? (
+                                          <CheckCircle className="w-4 h-4 text-green-600" />
+                                        ) : (
+                                          <AlertCircle className="w-4 h-4 text-red-600" />
+                                        )}
+                                        {result.groupName}
+                                      </div>
+                                      <div className="text-gray-600 text-xs">
+                                        {result.success 
+                                          ? `${result.userCount} users extracted`
+                                          : `Error: ${result.error}`
+                                        }
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === 'outreach' && (
+                      <div className="space-y-6">
+                        <div className="grid md:grid-cols-2 gap-6">
+                          <div className="space-y-4">
+                            <h3 className="text-lg font-semibold flex items-center gap-2">
+                              <Upload className="w-5 h-5" />
+                              User List
+                            </h3>
+                            
+                            <div className="space-y-4">
+                              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
+                                <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                                <button
+                                  onClick={() => fileInputRef.current?.click()}
+                                  className="text-blue-600 hover:text-blue-700 font-medium"
+                                >
+                                  Upload CSV file
+                                </button>
+                                <p className="text-gray-500 text-sm mt-1">
+                                  Or use extracted users ({extractedUsers.length} available)
+                                </p>
+                                <input
+                                  ref={fileInputRef}
+                                  type="file"
+                                  accept=".csv"
+                                  onChange={handleFileUpload}
+                                  className="hidden"
+                                />
+                              </div>
+                              
+                              {/* CSV Upload Options */}
+                              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                                <h4 className="font-medium text-gray-700 mb-3">Upload Options</h4>
+                                <label className="flex items-center space-x-2 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={filterBlankUsernames}
+                                    onChange={(e) => setFilterBlankUsernames(e.target.checked)}
+                                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                  />
+                                  <span className="text-sm text-gray-700">
+                                    Skip entries with blank usernames
+                                  </span>
+                                </label>
+                                <p className="text-xs text-gray-500 mt-2">
+                                  When enabled, users without usernames will be filtered out during upload
+                                </p>
+                              </div>
+                            </div>
+
+                            {csvUsers.length > 0 && (
+                              <div className="bg-green-50 p-4 rounded-lg">
+                                <CheckCircle className="w-5 h-5 text-green-600 inline-block mr-2" />
+                                <span className="text-green-800 font-medium">
+                                  {csvUsers.length} users loaded from CSV
+                                </span>
+                              </div>
+                            )}
+
+                            <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
+                              <p className="font-medium mb-1">CSV Format Requirements:</p>
+                              <p>• Must include Username or User ID column</p>
+                              <p>• Optional: First Name, Last Name columns</p>
+                              <p>• Header row required</p>
+                            </div>
+                          </div>
+
+                          <div className="space-y-4">
+                            <h3 className="text-lg font-semibold flex items-center gap-2">
+                              <MessageSquare className="w-5 h-5" />
+                              Send Range
+                            </h3>
+                            
+                            <div className="bg-white border border-gray-200 rounded-lg p-4">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <label className="flex items-center space-x-2 cursor-pointer">
+                                  <input
+                                    type="radio"
+                                    name="sendRange"
+                                    value="all"
+                                    checked={sendRange === 'all'}
+                                    onChange={(e) => setSendRange(e.target.value)}
+                                    className="text-blue-600 focus:ring-blue-500"
+                                  />
+                                  <span className="text-sm font-medium">Send to All</span>
+                                </label>
+                                
+                                <label className="flex items-center space-x-2 cursor-pointer">
+                                  <input
+                                    type="radio"
+                                    name="sendRange"
+                                    value="custom"
+                                    checked={sendRange === 'custom'}
+                                    onChange={(e) => setSendRange(e.target.value)}
+                                    className="text-blue-600 focus:ring-blue-500"
+                                  />
+                                  <span className="text-sm font-medium">Custom Number</span>
+                                </label>
+                                
+                                <label className="flex items-center space-x-2 cursor-pointer">
+                                  <input
+                                    type="radio"
+                                    name="sendRange"
+                                    value="range"
+                                    checked={sendRange === 'range'}
+                                    onChange={(e) => setSendRange(e.target.value)}
+                                    className="text-blue-600 focus:ring-blue-500"
+                                  />
+                                  <span className="text-sm font-medium">Range (X to Y)</span>
+                                </label>
+                              </div>
+                              
+                              <div className="space-y-3">
+                                {sendRange === 'custom' && (
+                                  <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                      Number of users to send to:
+                                    </label>
+                                    <input
+                                      type="number"
+                                      value={customNumber}
+                                      onChange={(e) => setCustomNumber(e.target.value)}
+                                      placeholder="e.g., 50"
+                                      min="1"
+                                      className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                    />
+                                  </div>
+                                )}
+                                
+                                {sendRange === 'range' && (
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        From (start):
+                                      </label>
+                                      <input
+                                        type="number"
+                                        value={rangeStart}
+                                        onChange={(e) => setRangeStart(e.target.value)}
+                                        placeholder="e.g., 1"
+                                        min="1"
+                                        className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        To (end):
+                                      </label>
+                                      <input
+                                        type="number"
+                                        value={rangeEnd}
+                                        onChange={(e) => setRangeEnd(e.target.value)}
+                                        placeholder="e.g., 100"
+                                        min="1"
+                                        className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                              
+                              {/* Range Info Display */}
+                              {(() => {
+                                const rangeInfo = getRangeInfo();
+                                if (rangeInfo) {
+                                  return (
+                                    <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                      <div className="text-sm text-blue-800">
+                                        <div className="font-medium mb-1">
+                                          Will send to {rangeInfo.count} user{rangeInfo.count !== 1 ? 's' : ''} 
+                                          {rangeInfo.count < rangeInfo.total && ` (out of ${rangeInfo.total} total)`}
+                                        </div>
+                                        <div className="text-blue-600">
+                                          First: {rangeInfo.first} • Last: {rangeInfo.last}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              })()}
+                            </div>
+                          </div>
+
+                          <div className="space-y-4">
+                            <h3 className="text-lg font-semibold flex items-center gap-2">
+                              <MessageSquare className="w-5 h-5" />
+                              Message Template
+                            </h3>
+                            
+                            <textarea
+                              placeholder={'Enter your outreach message here...\n\nYou can use variables like:\n{firstName}, {lastName}, {username}, {id}'}
+                              value={message}
+                              onChange={(e) => setMessage(e.target.value)}
+                              rows={8}
+                              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 resize-none"
+                            />
+                            
+                            {/* Variables Legend */}
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                              <h4 className="font-medium text-blue-800 mb-3 flex items-center gap-2">
+                                <Hash className="w-4 h-4" />
+                                Available Variables
+                              </h4>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                                <div className="space-y-2">
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{id}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{id}'}</code>
+                                    <span className="text-blue-700">User ID</span>
+                                  </div>
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{username}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{username}'}</code>
+                                    <span className="text-blue-700">Username (with @)</span>
+                                  </div>
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{firstName}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{firstName}'}</code>
+                                    <span className="text-blue-700">First Name</span>
+                                  </div>
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{lastName}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{lastName}'}</code>
+                                    <span className="text-blue-700">Last Name</span>
+                                  </div>
+                                </div>
+                                <div className="space-y-2">
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{phone}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{phone}'}</code>
+                                    <span className="text-blue-700">Phone Number</span>
+                                  </div>
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{bio}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{bio}'}</code>
+                                    <span className="text-blue-700">Bio/Description</span>
+                                  </div>
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{sourceGroup}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{sourceGroup}'}</code>
+                                    <span className="text-blue-700">Source Group ID</span>
+                                  </div>
+                                  <div 
+                                    className="flex items-center gap-2 cursor-pointer hover:bg-blue-100 p-1 rounded transition-colors"
+                                    onClick={() => insertVariable('{fullName}')}
+                                  >
+                                    <code className="bg-white px-2 py-1 rounded text-blue-600 font-mono">{'{fullName}'}</code>
+                                    <span className="text-blue-700">Full Name (First + Last)</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="mt-3 text-xs text-blue-600">
+                                💡 <strong>Tip:</strong> Click on any variable to insert it into your message
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Message Preview Section */}
+                          <div className="space-y-4">
+                            <h3 className="text-lg font-semibold flex items-center gap-2">
+                              <MessageSquare className="w-5 h-5" />
+                              Message Preview
+                            </h3>
+                            
+                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 h-64 overflow-y-auto">
+                              {message.trim() ? (
+                                <div className="space-y-3">
+                                  <div className="bg-white p-3 rounded border text-sm whitespace-pre-wrap">
+                                    {messagePreview || 'Click "Preview Message" to see how your message will look'}
+                                  </div>
+                                  <div className="text-xs text-gray-500">
+                                    This is how your message will look to the first user in your list
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-gray-500 text-center py-16">
+                                  <MessageSquare className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                                  Enter a message to see preview
+                                </div>
+                              )}
+                            </div>
+                            
+                            <div className="flex gap-2">
+                              <button
+                                onClick={generateMessagePreview}
+                                disabled={!message.trim() || getTargetUsers().length === 0}
+                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
+                              >
+                                <MessageSquare className="w-4 h-4" />
+                                Preview Message
+                              </button>
+                            </div>
+                          </div>
+                            
+                            <div className="bg-yellow-50 p-3 rounded-lg text-yellow-800 text-sm">
+                              <AlertCircle className="w-4 h-4 inline-block mr-2" />
+                              <strong>Rate Limiting:</strong> Messages are sent with 1-2 second delays to comply with Telegram's limits
+                            </div>
+
+                            <button
+                              onClick={handleSendMessages}
+                              disabled={!isConnected || isLoading || !message.trim() || getTargetUsers().length === 0}
+                              className="w-full bg-purple-600 text-white p-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                            >
+                              {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                              Send Messages ({getTargetUsers().length} recipients)
+                            </button>
+                          </div>
+                        </div>
+                      
+                    )}
+                  </div>
+                </div>
+
+                <div className="text-center mt-8 text-gray-600 bg-white rounded-lg p-4">
+                  <p className="text-sm">
+                    🔐 <strong>Note:</strong> This tool requires a backend server with Telegram API integration. 
+                    Make sure your server is running at the expected endpoints.
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        ReactDOM.render(<TelegramTool />, document.getElementById('root'));
+    </script>
+</body>
+</html>isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Hash className="w-4 h-4" />}
